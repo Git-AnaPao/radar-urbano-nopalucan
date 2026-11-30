@@ -1,0 +1,33 @@
+# Sin DOMINIO: sirve HTTP en el puerto 80 de la IP pública.
+# Con DOMINIO=midominio.com (registro DNS A apuntando a la IP elástica): HTTPS automático.
+{$DOMINIO::80} {
+	encode gzip
+
+	# API y su documentación interactiva (Swagger / OpenAPI)
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /docs* {
+		reverse_proxy api:8000
+	}
+	handle /openapi.json {
+		reverse_proxy api:8000
+	}
+	handle /redoc* {
+		reverse_proxy api:8000
+	}
+	handle /salud {
+		reverse_proxy api:8000
+	}
+
+	# Aplicación web (Next.js)
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

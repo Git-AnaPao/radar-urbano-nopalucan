@@ -1,0 +1,12 @@
+Coloca aquí los archivos CSV oficiales y cárgalos con:
+
+  docker compose exec api python -m radar sesnsp /datos_oficiales
+  docker compose exec api python -m radar atus /datos_oficiales
+  docker compose exec api python -m radar oficial-geo /datos_oficiales/<registros con coordenadas>.csv --fuente "IMT"
+  docker compose exec api python -m radar modelos
+
+Formato de oficial-geo (nivel de confianza 1):
+  fecha,hora,lat,lon,categoria,tipo,descripcion
+  2026-03-14,07,19.2101,-97.8402,vial,volcadura,Km 52 carretera federal 129
+
+Consulta el README para saber dónde descargarlos.

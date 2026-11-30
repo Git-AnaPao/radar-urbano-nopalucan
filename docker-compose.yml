@@ -1,0 +1,80 @@
+# Radar Urbano Nopalucan: base de datos, API, programador de noticias y aplicación web.
+#   Desarrollo:  docker compose up --build                 ->  http://localhost:3000
+#   Producción (AWS EC2): ver deploy/ y docs/DESPLIEGUE_AWS.md
+x-entorno: &entorno
+  RADAR_DATABASE_URL: postgresql://radar:${POSTGRES_PASSWORD:-radar}@db:5432/radar
+  RADAR_ADMIN_TOKEN: ${RADAR_ADMIN_TOKEN:-cambia-este-token}
+  RADAR_SAL_PRIVACIDAD: ${RADAR_SAL_PRIVACIDAD:-cambia-esta-sal}
+  RADAR_MODERAR_REPORTES: ${RADAR_MODERAR_REPORTES:-false}
+  RADAR_FEEDS_EXTRA: ${RADAR_FEEDS_EXTRA:-}
+  RADAR_ENTRENAR_CON_ESTADO: ${RADAR_ENTRENAR_CON_ESTADO:-true}
+  RADAR_CORS_ORIGENES: ${RADAR_CORS_ORIGENES:-*}
+  # Data Warehouse: "local" (volumen dw) o "s3"
+  RADAR_DW_BACKEND: ${RADAR_DW_BACKEND:-local}
+  RADAR_DW_CARPETA: /datos_dw
+  RADAR_S3_BUCKET: ${RADAR_S3_BUCKET:-}
+  RADAR_S3_PREFIJO: ${RADAR_S3_PREFIJO:-radar-urbano}
+  RADAR_AWS_REGION: ${AWS_REGION:-us-east-1}
+  AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: radar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-radar}
+      POSTGRES_DB: radar
+    volumes:
+      - datos_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radar -d radar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment: *entorno
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./datos_oficiales:/datos_oficiales   # coloca aquí los CSV de INEGI, SESNSP e IMT
+      - datos_dw:/datos_dw
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/salud')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  programador:
+    build: ./backend
+    command: ["python", "-m", "radar", "programador"]
+    environment: *entorno
+    volumes:
+      - datos_dw:/datos_dw
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  datos_pg:
+  datos_dw:

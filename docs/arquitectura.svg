@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 700" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#14213D"/>
+    </marker>
+    <style>
+      .t{font-size:15px;font-weight:700;fill:#14213D}
+      .s{font-size:12px;fill:#3d4659}
+      .p{font-size:11px;fill:#5b6472}
+      .l{stroke:#14213D;stroke-width:1.6;fill:none;marker-end:url(#f)}
+      .ld{stroke:#14213D;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#f)}
+      .caja{fill:#fff;stroke:#14213D;stroke-width:1.4;rx:10}
+    </style>
+  </defs>
+  <rect width="1240" height="700" fill="#FBF8F1"/>
+  <text x="30" y="40" font-size="22" font-weight="700" fill="#14213D">Radar Urbano Nopalucan · Arquitectura en la nube</text>
+  <text x="30" y="62" class="s">Python (ETL, ML, API) · PostgreSQL + PostGIS (SQLAlchemy) · Data Warehouse en AWS S3 · despliegue en AWS EC2</text>
+
+  <!-- Fuentes -->
+  <text x="30" y="104" class="t">Fuentes de datos</text>
+  <g>
+    <rect x="30" y="116" width="210" height="52" class="caja"/><text x="44" y="138" class="t" font-size="13">OpenStreetMap</text><text x="44" y="156" class="p">red vial, cruces, luminarias</text>
+    <rect x="30" y="178" width="210" height="52" class="caja"/><text x="44" y="200" class="t" font-size="13">INEGI ATUS · SESNSP</text><text x="44" y="218" class="p">totales + ATUS georref. del estado</text>
+    <rect x="30" y="240" width="210" height="52" class="caja"/><text x="44" y="262" class="t" font-size="13">Oficial georreferenciado</text><text x="44" y="280" class="p">IMT / Protección Civil · nivel 1</text>
+    <rect x="30" y="302" width="210" height="52" class="caja"/><text x="44" y="324" class="t" font-size="13">Medios (RSS)</text><text x="44" y="342" class="p">Nopalucan y todo Puebla · nivel 2</text>
+    <rect x="30" y="364" width="210" height="52" class="caja"/><text x="44" y="386" class="t" font-size="13">Reportes ciudadanos</text><text x="44" y="404" class="p">desde la PWA · nivel 3</text>
+  </g>
+
+  <!-- AWS -->
+  <rect x="290" y="84" width="920" height="600" rx="16" fill="#fff7e6" stroke="#F4A300" stroke-width="2"/>
+  <text x="310" y="110" class="t" fill="#8a5a00">AWS · región configurable (p. ej. us-east-1)</text>
+
+  <!-- EC2 -->
+  <rect x="310" y="124" width="600" height="440" rx="14" fill="#fff" stroke="#14213D" stroke-width="1.6"/>
+  <text x="330" y="150" class="t">Instancia EC2 · Ubuntu · Docker Compose + systemd</text>
+  <text x="330" y="168" class="p">Security Group: 22 (solo IP del administrador) · 80 · 443</text>
+
+  <rect x="330" y="184" width="560" height="50" rx="10" fill="#14213D"/>
+  <text x="350" y="206" font-size="14" font-weight="700" fill="#FBF8F1">Caddy · proxy inverso (80/443, HTTPS automático con dominio)</text>
+  <text x="350" y="223" font-size="11" fill="#d7dbe4">/ → web · /api, /docs → API</text>
+
+  <rect x="330" y="256" width="170" height="120" class="caja"/>
+  <text x="344" y="280" class="t" font-size="13">Programador</text>
+  <text x="344" y="300" class="p">ETL de noticias cada 60 min</text><text x="344" y="315" class="p">NLP + geocodificación</text>
+  <text x="344" y="330" class="p">HDBSCAN · XGBoost/RF/LR</text><text x="344" y="345" class="p">búsqueda de hiperparám.</text><text x="344" y="360" class="p">entrenamiento diario</text>
+
+
+  <rect x="525" y="256" width="170" height="120" class="caja"/>
+  <text x="539" y="280" class="t" font-size="13">API FastAPI</text>
+  <text x="539" y="300" class="p">Pydantic · OpenAPI /docs</text><text x="539" y="315" class="p">inferencia en línea con</text>
+  <text x="539" y="330" class="p">el modelo .joblib</text><text x="539" y="345" class="p">SQLAlchemy ORM</text><text x="539" y="360" class="p">puerto interno 8000</text>
+
+  <rect x="720" y="256" width="170" height="120" class="caja"/>
+  <text x="734" y="280" class="t" font-size="13">Web (Next.js PWA)</text>
+  <text x="734" y="300" class="p">Mapa Leaflet + control</text><text x="734" y="315" class="p">de horario · trayectos</text>
+  <text x="734" y="330" class="p">reportes · niveles</text><text x="734" y="345" class="p">Panel de decisiones</text><text x="734" y="360" class="p">puerto interno 3000</text>
+
+
+  <rect x="330" y="440" width="560" height="110" rx="12" fill="#eef1f6" stroke="#14213D" stroke-width="1.4"/>
+  <text x="350" y="464" class="t">PostgreSQL 16 + PostGIS (modelos SQLAlchemy / GeoAlchemy2)</text>
+  <text x="350" y="484" class="s">celdas H3 · lugares · incidentes + fuentes (nivel de confianza 1-3) · puntos_negros</text>
+  <text x="350" y="501" class="s">riesgo_celda (inferencia por lotes) · entrenamientos + métricas · catalogo_dw</text>
+  <text x="350" y="518" class="s">perfil_temporal · estadistica_mensual · celdas/incidentes_estado (entrenamiento) · metadatos</text>
+  <text x="350" y="538" class="p">volumen persistente de Docker · sin puertos expuestos a Internet</text>
+
+  <!-- S3 -->
+  <rect x="940" y="200" width="250" height="250" rx="14" fill="#fff" stroke="#3b8b2e" stroke-width="2"/>
+  <text x="960" y="226" class="t" fill="#2c6a22">Amazon S3 · Data Warehouse</text>
+  <text x="960" y="246" class="p">cifrado AES-256 · acceso por rol IAM</text>
+  <rect x="960" y="262" width="210" height="52" rx="8" fill="#f1f8ef" stroke="#3b8b2e"/>
+  <text x="972" y="284" class="t" font-size="13">crudo/</text><text x="972" y="302" class="p">OSM, RSS, CSV oficiales · por fecha</text>
+  <rect x="960" y="322" width="210" height="52" rx="8" fill="#f1f8ef" stroke="#3b8b2e"/>
+  <text x="972" y="344" class="t" font-size="13">procesado/</text><text x="972" y="362" class="p">Parquet: datasets train/test, tablas</text>
+  <rect x="960" y="382" width="210" height="52" rx="8" fill="#f1f8ef" stroke="#3b8b2e"/>
+  <text x="972" y="404" class="t" font-size="13">modelos/</text><text x="972" y="422" class="p">.joblib versionados + ficha .json</text>
+
+  <rect x="940" y="480" width="250" height="60" rx="10" fill="#fff" stroke="#14213D" stroke-dasharray="5 4"/>
+  <text x="960" y="504" class="t" font-size="13">Rol IAM de la instancia</text>
+  <text x="960" y="522" class="p">s3:GetObject / PutObject / ListBucket</text>
+
+  <!-- Usuarios -->
+  <text x="310" y="610" class="t">Usuarios</text>
+  <rect x="310" y="620" width="260" height="50" class="caja"/><text x="324" y="642" class="t" font-size="13">Ciudadanía (celular / PC)</text><text x="324" y="660" class="p">mapa, consulta de horario, reportes</text>
+  <rect x="590" y="620" width="300" height="50" class="caja"/><text x="604" y="642" class="t" font-size="13">Ayuntamiento · Protección Civil</text><text x="604" y="660" class="p">panel de decisiones, moderación</text>
+
+  <!-- Flechas -->
+  <path d="M240 142 L 270 142 L 270 300 L 328 300" class="l"/>
+  <path d="M240 204 L 270 204" class="ld"/>
+  <path d="M240 266 L 270 266" class="ld"/>
+  <path d="M240 328 L 270 328 L 270 330 L 328 330" class="l"/>
+  <path d="M270 266 L 270 345 L 328 345" class="ld"/>
+  <text x="44" y="432" class="p">Los reportes llegan por la web y la API</text>
+  <path d="M415 234 L 415 254" class="l" opacity="0"/>
+  <path d="M610 234 L 610 254" class="l"/>
+  <path d="M805 234 L 805 254" class="l"/>
+  <path d="M720 316 L 697 316" class="l"/>
+  <path d="M415 376 L 415 392 L 936 392" class="l"/>
+  <text x="860" y="387" class="p">escribe</text>
+  <path d="M938 414 L 640 414 L 640 380" class="ld"/>
+  <text x="660" y="409" class="p">la API carga el modelo .joblib</text>
+  <path d="M395 376 L 395 438" class="l"/>
+  <path d="M590 376 L 590 438" class="l"/>
+  <path d="M440 620 L 440 566" class="l"/>
+  <path d="M740 620 L 740 566" class="l"/>
+  <path d="M1065 480 L 1065 452" class="ld"/>
+</svg>

@@ -1,0 +1,110 @@
+{
+  "_nota": "Diccionario inicial de lugares. Las coordenadas marcadas como aproximadas se sustituyen al ejecutar `radar osm`. Agrega aquí referencias locales (cruceros, paradas, parajes) con coordenadas verificadas y origen 'manual'.",
+  "lugares": [
+    {
+      "nombre": "Nopalucan",
+      "alias": [
+        "nopalucan de la granja",
+        "municipio de nopalucan"
+      ],
+      "tipo": "municipio",
+      "lat": 19.2225,
+      "lon": -97.8215,
+      "aproximado": true
+    },
+    {
+      "nombre": "Nopalucan de la Granja",
+      "alias": [
+        "cabecera municipal",
+        "centro de nopalucan",
+        "cabecera de nopalucan"
+      ],
+      "tipo": "localidad",
+      "lat": 19.2225,
+      "lon": -97.8215,
+      "aproximado": true
+    },
+    {
+      "nombre": "Santa María Ixtiyucan",
+      "alias": [
+        "ixtiyucan",
+        "santa maria ixtiyucan",
+        "ixtiyucán"
+      ],
+      "tipo": "localidad",
+      "lat": 19.2466,
+      "lon": -97.7965,
+      "aproximado": true
+    },
+    {
+      "nombre": "Rincón Citlaltépetl",
+      "alias": [
+        "rincon citlaltepetl",
+        "el rincon",
+        "citlaltepetl"
+      ],
+      "tipo": "localidad",
+      "lat": 19.17,
+      "lon": -97.79,
+      "aproximado": true
+    },
+    {
+      "nombre": "Moctezuma",
+      "alias": [],
+      "tipo": "localidad",
+      "lat": 19.2354,
+      "lon": -97.8079,
+      "aproximado": false
+    },
+    {
+      "nombre": "Eréndira",
+      "alias": [
+        "erendira"
+      ],
+      "tipo": "localidad",
+      "lat": 19.1525,
+      "lon": -97.7671,
+      "aproximado": false
+    }
+  ],
+  "carreteras": [
+    {
+      "nombre": "Carretera Amozoc-Oriental",
+      "alias": [
+        "amozoc-oriental",
+        "amozoc oriental",
+        "carretera federal amozoc-oriental",
+        "federal 129",
+        "mex 129",
+        "carretera 129",
+        "amozoc-teziutlan",
+        "federal amozoc-teziutlan"
+      ],
+      "ref_osm": [
+        "129"
+      ],
+      "trazo_aproximado": [
+        [
+          19.193,
+          -97.93
+        ],
+        [
+          19.21,
+          -97.87
+        ],
+        [
+          19.2225,
+          -97.8215
+        ],
+        [
+          19.236,
+          -97.785
+        ],
+        [
+          19.262,
+          -97.75
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+datos_oficiales/*.csv
+dw/
+backend/dw/
+*.tsbuildinfo
+_to_delete/

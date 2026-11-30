@@ -1,0 +1,25 @@
+# Versiones probadas (Python 3.13). Fijarlas hace el entorno reproducible.
+fastapi==0.163.1
+uvicorn[standard]==0.54.0
+pydantic-settings==2.16.3
+SQLAlchemy==2.1.9
+GeoAlchemy2==0.21.0
+psycopg[binary]==3.3.9
+h3==4.5.0
+shapely==2.2.0
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==26.0.1
+scikit-learn==1.9.1
+xgboost==3.4.1
+joblib==1.6.0
+spacy==3.8.18
+feedparser==6.0.14
+beautifulsoup4==4.15.0
+requests==2.34.2
+boto3==1.44.6
+tzdata
+# Pruebas
+pytest==9.1.1
+httpx==0.28.1
+moto[s3]==5.2.5

@@ -1,0 +1,30 @@
+# Ajustes de producción (AWS EC2). Uso:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+# - Caddy recibe el tráfico en 80/443 (HTTPS automático si se define DOMINIO).
+# - La base de datos, la API y la web dejan de publicar puertos al exterior.
+services:
+  db:
+    ports: !reset []
+  api:
+    ports: !reset []
+  web:
+    ports: !reset []
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMINIO: ${DOMINIO:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+volumes:
+  caddy_datos:
+  caddy_config:

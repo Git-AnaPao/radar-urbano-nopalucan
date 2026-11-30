@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; margin: 0; background: #FBF8F1; color: #14213D; }
+.leaflet-container { height: 100%; width: 100%; background: #e8e4da; font-family: inherit; }
+.leaflet-popup-content { margin: 10px 12px; font-size: 13px; line-height: 1.35; }
+.tarjeta { @apply rounded-2xl bg-papel/95 shadow-lg ring-1 ring-tinta/10 backdrop-blur; }
+.boton { @apply rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-40; }
+.boton-primario { @apply boton bg-tinta text-papel hover:bg-tinta/90; }
+.boton-suave { @apply boton bg-tinta/5 text-tinta hover:bg-tinta/10; }
+input[type="range"].hora { accent-color: #F4A300; width: 100%; height: 28px; }
+:focus-visible { outline: 2px solid #F4A300; outline-offset: 2px; }

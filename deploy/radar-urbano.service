@@ -1,0 +1,20 @@
+# Servicio systemd: levanta Radar Urbano al encender la instancia EC2.
+#   sudo cp deploy/radar-urbano.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now radar-urbano
+[Unit]
+Description=Radar Urbano Nopalucan (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/radar-urbano
+EnvironmentFile=/opt/radar-urbano/.env
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

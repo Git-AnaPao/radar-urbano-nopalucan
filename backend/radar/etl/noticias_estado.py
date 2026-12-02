@@ -58,7 +58,7 @@ PATRONES = [
     ("calle", re.compile(rf"\b((?i:calle|avenida|av\.|bulevar|boulevard|blvd\.|calzada|prolongaci[oó]n|"
                          rf"perif[eé]rico|v[ií]a)\s+{_PALABRA}(?:{_CONECTOR}{_PALABRA}){{0,5}})"), 0.6),
     # Nomenclatura de Puebla capital, Atlixco o Tehuacán: "la 11 Sur", "la 14 Oriente"
-    ("calle", re.compile(r"\b(\d{1,3}\s(?:Sur|Norte|Oriente|Poniente|Nte\.?|Ote\.?|Pte\.?))\b"), 0.6),
+    ("calle", re.compile(r"\b(\d{1,3}\s(?i:sur|norte|oriente|poniente|nte\.?|ote\.?|pte\.?))\b"), 0.6),
     ("municipio", re.compile(rf"\b(?i:municipio de|en el municipio de)\s+{_NOMBRE}"), 0.0),
     # Referencias con artículo: "en la Romero Vargas", "sobre el Periférico Ecológico", "en la Central de Abasto"
     ("referencia", re.compile(rf"\b(?i:en|sobre|cerca de|a la altura de|frente a|afuera de)\s"
@@ -138,6 +138,10 @@ def candidatos(texto: str) -> list[tuple[str, str, float]]:
             # se corta en verbos o conectores frecuentes que no son parte del nombre
             nombre = re.split(r"\s(?:tras|luego|cuando|donde|para|por|con|sin|que|al|a|se)\s", nombre)[0].strip()
             nombre = re.sub(r"\s(?:de|en) (?:la ciudad de )?Puebla$", "", nombre)
+            # "Tienda de Sanctorum", "Gasolinera de San Andrés Cholula" -> el lugar es lo que sigue
+            nombre = re.sub(r"^(?i:tienda|gasolinera|inmediaciones|sucursal|banco|negocio|taller|minis[uú]per|"
+                            r"miscel[aá]nea|panader[ií]a|farmacia|escuela|casa|vivienda|domicilio)\s(?:de|del)\s",
+                            "", nombre)
             clave = (tipo, normalizar(nombre))
             if len(nombre) < 4 or clave in vistos or normalizar(nombre) in NO_SON_LUGARES:
                 continue
@@ -169,6 +173,27 @@ def _nominatim(con, consulta: str) -> dict | None:
                 (consulta, json.dumps(elegido)))
     con.commit()
     return elegido
+
+
+def _precision(r: dict) -> float:
+    """
+    Confianza de la ubicación según el TAMAÑO de lo encontrado (no solo su tipo): una localidad
+    pequeña que OSM marca como "town" ubica bien el hecho; una avenida de 10 km o una ciudad, no.
+    """
+    tipo = r.get("addresstype") or r.get("type")
+    if tipo in ("state", "county", "municipality"):
+        return 0.0
+    # Los puntos (nodos) traen una caja artificial según su tipo: ahí se usa solo el tipo
+    tam = 0.0 if r.get("osm_type") == "node" else _tamano_m(r)
+    if tam == 0.0:
+        return PRECISION.get(tipo, 0.3)
+    if tam <= 600:
+        return 0.65
+    if tam <= 1500:
+        return 0.55
+    if tam <= 2500:
+        return 0.45
+    return 0.35
 
 
 def _tamano_m(r: dict) -> float:
@@ -204,9 +229,7 @@ def ubicar(con, texto: str) -> dict | None:
             r = _nominatim(con, q)
             if not r:
                 continue
-            precision = min(tope, PRECISION.get(r.get("addresstype") or r.get("type"), 0.3))
-            if _tamano_m(r) > 2500:
-                precision = min(precision, 0.35)   # una vía o zona muy larga no ubica el hecho
+            precision = min(tope, _precision(r))
             if precision < 0.45:
                 break      # el lugar existe pero es demasiado grande (un municipio o una ciudad)
             return {"lat": float(r["lat"]), "lon": float(r["lon"]), "confianza": precision,

@@ -173,7 +173,7 @@ def cmd_estado_noticias(args):
     """Noticias de inseguridad y accidentes de todo Puebla (para entrenar)."""
     from .etl import estado, noticias_estado
     with db.conexion() as con:
-        _imprimir(noticias_estado.ejecutar(con, meses=args.meses))
+        _imprimir(noticias_estado.ejecutar(con, meses=args.meses, reprocesar=args.reprocesar, muestra=args.muestra))
         print("Siguiente paso: `python -m radar estado-celdas` y después `python -m radar modelos`.")
         _imprimir(estado.resumen(con)["para_modelos"])
 
@@ -320,6 +320,9 @@ def main():
     s.add_parser("noticias", help="Leer feeds de noticias una vez").set_defaults(f=cmd_noticias)
     x = s.add_parser("estado-noticias", help="Noticias de todo Puebla para entrenar (Google News + Nominatim)")
     x.add_argument("--meses", type=int, default=24, help="Meses hacia atrás (por defecto 24)")
+    x.add_argument("--reprocesar", action="store_true",
+                   help="Volver a clasificar y ubicar las notas ya descargadas, sin consultar Google News")
+    x.add_argument("--muestra", help="CSV con notas relevantes que no se pudieron ubicar (para revisar)")
     x.set_defaults(f=cmd_estado_noticias)
     s.add_parser("estado-celdas", help="Atributos de OSM de las celdas estatales (se puede reanudar)") \
         .set_defaults(f=cmd_estado_celdas)

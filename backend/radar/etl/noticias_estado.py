@@ -28,7 +28,7 @@ from bs4 import BeautifulSoup
 from .. import dw
 from ..config import ajustes
 from ..db import guardar_meta
-from ..geo import normalizar
+from ..geo import haversine_m, normalizar
 from ..nlp import clasificador
 from ..nlp.geocodificador import extraer_hora
 from . import estado
@@ -43,6 +43,8 @@ NO_ES_HECHO = ("vinculan a proceso", "sentencian", "sentencia", "detienen", "cap
 OTROS_ESTADOS = ("tlaxcala", "veracruz", "oaxaca", "hidalgo", "guerrero", "morelos", "cdmx", "ciudad de mexico",
                  "estado de mexico", "edomex", "queretaro")
 
+NO_SON_LUGARES = {"puebla", "mexico", "la capital", "capital", "ciudad", "la ciudad", "angelopolis", "estado",
+                  "entidad", "region", "zona metropolitana", "zona conurbada", "municipio", "junta auxiliar"}
 _PALABRA = r"[A-ZÁÉÍÓÚÑ0-9][\wáéíóúñü\.\-]*"
 _CONECTOR = r"(?:\s(?:de|del|la|las|los|el|y)\s|\s)"
 _NOMBRE = rf"({_PALABRA}(?:{_CONECTOR}{_PALABRA}){{0,5}})"
@@ -52,9 +54,15 @@ PATRONES = [
                            rf"residencial|infonavit)\s+{_NOMBRE}"), 0.55),
     ("junta", re.compile(rf"\b(?i:junta auxiliar(?: de)?|comunidad de|localidad de|pueblo de|inspector[ií]a de)\s+"
                          rf"{_NOMBRE}"), 0.5),
-    ("calle", re.compile(rf"\b(?i:calle|avenida|av\.|bulevar|boulevard|blvd\.|calzada|prolongaci[oó]n|"
-                         rf"perif[eé]rico|v[ií]a)\s+{_NOMBRE}"), 0.6),
+    # La calle se busca con su tipo ("Periférico Ecológico", "Avenida Juárez"): Nominatim lo entiende mejor
+    ("calle", re.compile(rf"\b((?i:calle|avenida|av\.|bulevar|boulevard|blvd\.|calzada|prolongaci[oó]n|"
+                         rf"perif[eé]rico|v[ií]a)\s+{_PALABRA}(?:{_CONECTOR}{_PALABRA}){{0,5}})"), 0.6),
+    # Nomenclatura de Puebla capital, Atlixco o Tehuacán: "la 11 Sur", "la 14 Oriente"
+    ("calle", re.compile(r"\b(\d{1,3}\s(?:Sur|Norte|Oriente|Poniente|Nte\.?|Ote\.?|Pte\.?))\b"), 0.6),
     ("municipio", re.compile(rf"\b(?i:municipio de|en el municipio de)\s+{_NOMBRE}"), 0.0),
+    # Referencias con artículo: "en la Romero Vargas", "sobre el Periférico Ecológico", "en la Central de Abasto"
+    ("referencia", re.compile(rf"\b(?i:en|sobre|cerca de|a la altura de|frente a|afuera de)\s"
+                              rf"(?i:la|el|las|los)\s{_NOMBRE}"), 0.55),
     ("lugar", re.compile(rf"\ben\s+{_NOMBRE}"), 0.45),
 ]
 # Confianza según lo que devuelve Nominatim (addresstype)
@@ -131,7 +139,7 @@ def candidatos(texto: str) -> list[tuple[str, str, float]]:
             nombre = re.split(r"\s(?:tras|luego|cuando|donde|para|por|con|sin|que|al|a|se)\s", nombre)[0].strip()
             nombre = re.sub(r"\s(?:de|en) (?:la ciudad de )?Puebla$", "", nombre)
             clave = (tipo, normalizar(nombre))
-            if len(nombre) < 4 or clave in vistos or normalizar(nombre) in ("puebla", "mexico", "la capital"):
+            if len(nombre) < 4 or clave in vistos or normalizar(nombre) in NO_SON_LUGARES:
                 continue
             vistos.add(clave)
             salida.append((tipo, nombre, conf))
@@ -163,6 +171,15 @@ def _nominatim(con, consulta: str) -> dict | None:
     return elegido
 
 
+def _tamano_m(r: dict) -> float:
+    """Diagonal de la caja que devuelve Nominatim (una avenida de 10 km no sirve para ubicar)."""
+    try:
+        sur, norte, oeste, este = (float(x) for x in r["boundingbox"])
+    except (KeyError, ValueError, TypeError):
+        return 0.0
+    return float(haversine_m(sur, oeste, norte, este))
+
+
 def _municipio(direccion: dict) -> str | None:
     for k in ("city", "town", "municipality", "county", "village"):
         if direccion.get(k):
@@ -188,6 +205,8 @@ def ubicar(con, texto: str) -> dict | None:
             if not r:
                 continue
             precision = min(tope, PRECISION.get(r.get("addresstype") or r.get("type"), 0.3))
+            if _tamano_m(r) > 2500:
+                precision = min(precision, 0.35)   # una vía o zona muy larga no ubica el hecho
             if precision < 0.45:
                 break      # el lugar existe pero es demasiado grande (un municipio o una ciudad)
             return {"lat": float(r["lat"]), "lon": float(r["lon"]), "confianza": precision,
@@ -211,6 +230,7 @@ def procesar(con, notas: list[dict], aviso=print) -> dict:
             aviso(f"  {k}/{len(notas)} notas revisadas")
         h = huella(n["titulo"])
         if h in ya:
+            n["_ubicada"] = True
             continue
         texto = f"{n['titulo']}. {n.get('resumen', '')}"
         if not _es_hecho(n["titulo"]):
@@ -221,6 +241,7 @@ def procesar(con, notas: list[dict], aviso=print) -> dict:
             continue
         r["relevantes"] += 1
         ub = ubicar(con, n["titulo"]) or ubicar(con, n.get("resumen", ""))
+        n["_ubicada"] = bool(ub)
         if not ub:
             r["sin_ubicacion"] += 1
             continue
@@ -258,11 +279,61 @@ def _mismo_hecho(con, nuevas: list[dict], categoria, lat, lon, ts) -> bool:
         (categoria, lat, d, lon, d, ts - timedelta(hours=24), ts + timedelta(hours=24))).fetchone() is not None
 
 
-def ejecutar(con, meses: int = 24, aviso=print) -> dict:
-    aviso(f"Leyendo Google Noticias de Puebla ({meses} meses)...")
-    notas = leer(meses, aviso=aviso)
-    dw.guardar_crudo("noticias_estado", f"rss_{date.today():%Y%m%d}", notas)
+def guardadas() -> list[dict]:
+    """Notas que ya se descargaron antes (zona cruda del Data Warehouse), sin volver a Google News."""
+    alm = dw.almacen()
+    if alm is None:
+        return []
+    notas, vistas = [], set()
+    for clave in alm.listar("crudo/noticias_estado/"):
+        try:
+            lote = json.loads(alm.leer(clave) or b"[]")
+        except ValueError:
+            continue
+        for n in lote:
+            h = huella(n.get("titulo", ""))
+            if not n.get("titulo") or h in vistas:
+                continue
+            vistas.add(h)
+            try:
+                n["fecha"] = datetime.fromisoformat(n["fecha"]) if n.get("fecha") else None
+            except ValueError:
+                n["fecha"] = None
+            notas.append(n)
+    return notas
+
+
+def muestra_sin_ubicacion(notas: list[dict], ruta: str, maximo: int = 400) -> int:
+    """CSV con notas relevantes que no se pudieron ubicar, con los lugares detectados (para revisar)."""
+    import csv
+    filas = []
+    for n in notas:
+        if len(filas) >= maximo:
+            break
+        if not _es_hecho(n["titulo"]) or not clasificador.clasificar(n["titulo"])["relevante"]:
+            continue
+        if n.get("_ubicada"):
+            continue
+        filas.append({"titulo": n["titulo"], "lugares_detectados": "; ".join(
+            f"{t}: {nombre}" for t, nombre, _ in candidatos(n["titulo"])), "url": n.get("url")})
+    with open(ruta, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=["titulo", "lugares_detectados", "url"])
+        w.writeheader()
+        w.writerows(filas)
+    return len(filas)
+
+
+def ejecutar(con, meses: int = 24, aviso=print, reprocesar: bool = False, muestra: str | None = None) -> dict:
+    if reprocesar:
+        notas = guardadas()
+        aviso(f"Reprocesando {len(notas)} notas ya descargadas (sin volver a consultar Google News)...")
+    else:
+        aviso(f"Leyendo Google Noticias de Puebla ({meses} meses)...")
+        notas = leer(meses, aviso=aviso)
+        dw.guardar_crudo("noticias_estado", f"rss_{date.today():%Y%m%d}", notas)
     aviso(f"Clasificando y ubicando {len(notas)} notas (Nominatim: ~1 por segundo la primera vez)...")
     r = procesar(con, notas, aviso=aviso)
+    if muestra:
+        r["muestra_sin_ubicacion"] = muestra_sin_ubicacion(notas, muestra)
     guardar_meta(con, "noticias_estado", {**r, "meses": meses, "ejecutado_en": datetime.now(timezone.utc).isoformat()})
     return r

@@ -36,7 +36,7 @@ RADAR_DW_BACKEND=${S3_BUCKET:+s3}
 RADAR_S3_BUCKET=${S3_BUCKET:-}
 RADAR_S3_PREFIJO=radar-urbano
 AWS_REGION=${AWS_REGION:-us-east-1}
-DOMINIO=${DOMINIO:-}
+DOMINIO=${DOMINIO:-:80}
 RADAR_CORS_ORIGENES=*
 ENV
   # Sin bucket, el Data Warehouse queda en un volumen local

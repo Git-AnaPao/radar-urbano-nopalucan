@@ -13,7 +13,7 @@ CENTRO = (19.045, -98.205)     # ciudad de Puebla
 
 def test_candidatos_y_ventanas():
     c = noticias_estado.candidatos("Balean a hombre sobre la calle 5 de Mayo de la colonia Centro en Tehuacán")
-    assert ("calle", "5 de Mayo", 0.6) in c and ("colonia", "Centro", 0.55) in c
+    assert ("calle", "calle 5 de Mayo", 0.6) in c and ("colonia", "Centro", 0.55) in c
     assert noticias_estado.candidatos("Asaltan a joven en la colonia San Manuel de Puebla")[0][1] == "San Manuel"
     assert not noticias_estado._es_hecho("Vinculan a proceso a ladrón de autos en Puebla")
     assert not noticias_estado._es_hecho("Asaltan a transeúnte en Apizaco, Tlaxcala")
@@ -23,7 +23,7 @@ def test_candidatos_y_ventanas():
 
 def test_ubicar_prefiere_lo_mas_preciso(monkeypatch):
     def falso(_con, q):
-        if q.startswith("5 de Mayo, Centro"):
+        if q.startswith("calle 5 de Mayo, Centro"):
             return {"lat": "18.46", "lon": "-97.39", "addresstype": "road", "display_name": "5 de Mayo",
                     "address": {"state": "Puebla", "city": "Tehuacán"}}
         if q.startswith("Tehuacán"):

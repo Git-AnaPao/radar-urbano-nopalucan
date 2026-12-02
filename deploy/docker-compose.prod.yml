@@ -12,7 +12,7 @@ services:
   caddy:
     image: caddy:2-alpine
     environment:
-      DOMINIO: ${DOMINIO:-}
+      DOMINIO: ${DOMINIO:-:80}   # vacío = solo HTTP en el puerto 80
     ports:
       - "80:80"
       - "443:443"

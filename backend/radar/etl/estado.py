@@ -201,34 +201,57 @@ def descargar_celdas(con, aviso=print) -> dict:
     r = {**info, "ya_descargadas": len(necesarias & ya), "grupos": len(grupos), "grupos_ok": 0,
          "grupos_fallidos": 0, "celdas_nuevas": 0}
     for k, (grupo, celdas) in enumerate(sorted(grupos.items(), key=lambda t: -len(t[1])), 1):
-        bordes = np.array([p for h in celdas for p in h3.cell_to_boundary(h)])
-        s, o = bordes.min(axis=0) - 0.004
-        n, e = bordes.max(axis=0) + 0.004
-        try:
-            red = osm.interpretar(osm.descargar_red((float(s), float(o), float(n), float(e))))
-        except Exception as exc:
+        ok, fallidas = _descargar(con, grupo, celdas, a.estado_res_grupo)
+        r["celdas_nuevas"] += ok
+        if fallidas:
             r["grupos_fallidos"] += 1
-            log.warning("Grupo %s sin datos de OSM: %s", grupo, exc)
-            aviso(f"  [{k}/{len(grupos)}] {len(celdas)} celdas: falló ({exc}); se reintentará la próxima vez")
-            continue
-        filas = cuadricula.atributos(celdas, red["vias"], red["cruces"], red["ferro"], red["lamparas"],
-                                     red["localidades"])
-        with con.cursor() as cur:
-            cur.executemany(
-                """INSERT INTO celdas_estado (h3, lat, lon, grupo, tipo_vialidad, dist_carretera_m, long_vias_m,
-                                              n_cruces, cruce_ferroviario, luminarias, localidad)
-                   VALUES (%(h3)s, %(lat)s, %(lon)s, %(grupo)s, %(tipo_vialidad)s, %(dist_carretera_m)s,
-                           %(long_vias_m)s, %(n_cruces)s, %(cruce_ferroviario)s, %(luminarias)s, %(localidad)s)
-                   ON CONFLICT (h3) DO NOTHING""",
-                [dict(f, grupo=grupo) for f in filas],
-            )
-        con.commit()
-        r["grupos_ok"] += 1
-        r["celdas_nuevas"] += len(filas)
-        aviso(f"  [{k}/{len(grupos)}] {len(celdas)} celdas listas")
-        time.sleep(1.0)    # cortesía con los servidores públicos de Overpass
+            aviso(f"  [{k}/{len(grupos)}] {ok} de {len(celdas)} celdas listas; {fallidas} fallaron "
+                  "(Overpass ocupado), se reintentarán la próxima vez")
+        else:
+            r["grupos_ok"] += 1
+            aviso(f"  [{k}/{len(grupos)}] {len(celdas)} celdas listas")
     guardar_meta(con, "celdas_estado", {**r, "ejecutado_en": datetime.now().isoformat()})
     return r
+
+
+def _descargar(con, grupo: str, celdas: set[str], res: int) -> tuple[int, int]:
+    """
+    Descarga OSM para un grupo de celdas. Si Overpass no responde (zonas muy densas como la capital),
+    divide el grupo en hexágonos más chicos y lo intenta por partes, hasta resolución 8 (~0.7 km²).
+    Devuelve (celdas guardadas, celdas que fallaron).
+    """
+    bordes = np.array([p for h in celdas for p in h3.cell_to_boundary(h)])
+    s, o = bordes.min(axis=0) - 0.004
+    n, e = bordes.max(axis=0) + 0.004
+    try:
+        red = osm.interpretar(osm.descargar_red((float(s), float(o), float(n), float(e))))
+    except Exception as exc:
+        if res >= 8 or len(celdas) == 1:
+            log.warning("Grupo %s sin datos de OSM: %s", grupo, exc)
+            return 0, len(celdas)
+        partes: dict[str, set[str]] = {}
+        for h in celdas:
+            partes.setdefault(h3.cell_to_parent(h, res + 1), set()).add(h)
+        log.info("Grupo %s: Overpass no respondió, se divide en %d partes", grupo, len(partes))
+        ok = mal = 0
+        for sub, cs in partes.items():
+            o_, m_ = _descargar(con, grupo, cs, res + 1)
+            ok, mal = ok + o_, mal + m_
+        return ok, mal
+    filas = cuadricula.atributos(celdas, red["vias"], red["cruces"], red["ferro"], red["lamparas"],
+                                 red["localidades"])
+    with con.cursor() as cur:
+        cur.executemany(
+            """INSERT INTO celdas_estado (h3, lat, lon, grupo, tipo_vialidad, dist_carretera_m, long_vias_m,
+                                          n_cruces, cruce_ferroviario, luminarias, localidad)
+               VALUES (%(h3)s, %(lat)s, %(lon)s, %(grupo)s, %(tipo_vialidad)s, %(dist_carretera_m)s,
+                       %(long_vias_m)s, %(n_cruces)s, %(cruce_ferroviario)s, %(luminarias)s, %(localidad)s)
+               ON CONFLICT (h3) DO NOTHING""",
+            [dict(f, grupo=grupo) for f in filas],
+        )
+    con.commit()
+    time.sleep(1.0)    # cortesía con los servidores públicos de Overpass
+    return len(filas), 0
 
 
 # ----------------------------------------------------------------------------- consulta

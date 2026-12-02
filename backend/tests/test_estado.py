@@ -99,7 +99,12 @@ def test_entrena_con_estado_y_predice_solo_nopalucan(bd, monkeypatch, tmp_path):
         necesarias, info = estado.celdas_necesarias(con)
         propias = {f["h3"] for f in con.execute("SELECT h3 FROM celdas").fetchall()}
         assert necesarias and not (necesarias & propias) and info["casos"] == 650
-        monkeypatch.setattr(osm, "descargar_red", lambda bbox: _overpass_ciudad(*CENTRO))
+        def overpass_lento(bbox):
+            # Como Overpass con la capital: las cajas grandes no responden, las chicas sí
+            if bbox[2] - bbox[0] > 0.03 or bbox[3] - bbox[1] > 0.03:
+                raise RuntimeError("Read timed out")
+            return _overpass_ciudad(*CENTRO)
+        monkeypatch.setattr(osm, "descargar_red", overpass_lento)
         monkeypatch.setattr(estado.time, "sleep", lambda s: None)
         d = estado.descargar_celdas(con, aviso=lambda *_: None)
         assert d["grupos_fallidos"] == 0 and d["celdas_nuevas"] == len(necesarias)

@@ -21,6 +21,7 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OVERPASS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 ]
 CLASE_VIA = {
     "motorway": "carretera", "motorway_link": "carretera", "trunk": "carretera", "trunk_link": "carretera",

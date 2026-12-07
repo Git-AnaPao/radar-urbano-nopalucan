@@ -273,6 +273,68 @@ periodo de prueba) y el índice se calcula en modo densidad; el panel lo indica.
 noticias, publicaciones capturadas, reportes y registros oficiales, `radar modelos` (diario y
 automático) pasa a los modos supervisados y reporta las métricas.
 
+### 5.1 Resultados de la corrida en producción (AWS EC2, 1 de diciembre de 2026)
+
+Corrida de `python -m radar modelos` en la instancia EC2, con el Data Warehouse en S3. Se usaron casos
+de niveles 1 y 2 de los últimos 24 meses (ver §3.6).
+
+| Datos de entrenamiento | Inseguridad | Vial |
+|---|---|---|
+| Casos estatales disponibles | 240 (54 municipios) | 10 275 (87 municipios) |
+| Casos usados tras limpieza | 212 | 10 079 |
+| Casos con hora conocida | 0 | 9 665 |
+| Casos de Nopalucan | 0 | 0 |
+| Modo de entrenamiento | espacial (por zona) | espaciotemporal (zona × hora) |
+
+**Riesgo vial (modelo principal).** Validación cruzada agrupada por celda de 5 pliegues y prueba en
+celdas que ningún modelo vio:
+
+| Variante | PR-AUC (VC, 5 pliegues) | ROC-AUC | PR-AUC | F1@5 % | Captura@10 % |
+|---|---|---|---|---|---|
+| Línea base: historial (sin aprendizaje) | 0.195 ± 0.028 | 0.890 | 0.140 | 0.217 | 0.64 |
+| Regresión logística | 0.206 ± 0.029 | 0.908 | 0.159 | 0.217 | 0.69 |
+| Random Forest | 0.211 ± 0.025 | 0.909 | 0.159 | 0.227 | 0.70 |
+| XGBoost (base) | 0.212 ± 0.027 | 0.911 | 0.158 | 0.220 | 0.70 |
+| **XGBoost (optimizado), elegido** | **0.219 ± 0.023** | **0.916** | **0.165** | **0.229** | **0.72** |
+
+* **Ciclo de optimización.** La búsqueda aleatoria de hiperparámetros (`RandomizedSearchCV`) llevó la
+  PR-AUC en validación cruzada de XGBoost de **0.209 ± 0.020 a 0.223 ± 0.020**.
+* **Frente a la línea base,** el modelo elegido mejora todas las métricas. El 10 % de zonas-hora que
+  marca como más riesgosas concentra el **72 %** de los accidentes de prueba, contra 64 % del
+  historial solo.
+* La ROC-AUC alta (0.916) se explica en parte porque muchas combinaciones zona-hora nunca tienen
+  accidentes. Por eso la métrica de selección es la PR-AUC.
+
+**Riesgo de inseguridad (modelo exploratorio):**
+
+| Variante | PR-AUC (VC, 5 pliegues) | ROC-AUC | PR-AUC | F1@5 % | Captura@10 % |
+|---|---|---|---|---|---|
+| Línea base: historial (sin aprendizaje) | 0.219 ± 0.111 | 0.670 | 0.118 | 0.091 | 1.00 |
+| **Regresión logística, elegida** | **0.264 ± 0.129** | **0.834** | **0.215** | **0.174** | 0.53 |
+| Random Forest | 0.232 ± 0.076 | 0.752 | 0.131 | 0.130 | 0.35 |
+| XGBoost (base) | 0.172 ± 0.081 | 0.710 | 0.068 | 0.086 | 0.24 |
+| XGBoost (optimizado) | 0.222 ± 0.102 | 0.778 | 0.160 | 0.130 | 0.41 |
+
+* La búsqueda de hiperparámetros llevó la PR-AUC en validación cruzada de XGBoost de 0.190 ± 0.022 a
+  0.213 ± 0.074. Aun así, la regresión logística, más simple, generaliza mejor con tan pocos casos.
+* **La variación entre pliegues es alta** (± 0.13): con 212 casos las cifras son indicativas, no
+  concluyentes.
+* **Captura@10 % de la línea base = 1.00.** Varias noticias se geocodifican al centro de la misma
+  colonia o localidad y caen en las mismas celdas; el historial «adivina» esas celdas y, con pocos
+  positivos de prueba, su captura se infla. Por eso el modelo se elige por PR-AUC en validación
+  cruzada y no por captura.
+* **Por qué hay pocos casos.** De 7 123 notas estatales leídas, 2 898 eran hechos relevantes, pero en
+  una revisión de 400 de las no ubicadas, la mitad no menciona ningún lugar más preciso que
+  «Puebla». Con colonia, calle o localidad pequeña solo se ubicaron 240 casos de inseguridad.
+
+**Puntos negros (HDBSCAN).** 0 grupos en esta corrida. Se calculan solo con casos de Nopalucan (no
+con los estatales) y hacen falta al menos 5 casos a menos de 700 m entre sí; Silueta y Davies-Bouldin
+se reportan cuando existe al menos un grupo.
+
+**Clasificador de noticias.** F1 macro en validación cruzada = 1.000 (C = 0.5). Es una métrica
+optimista: se evalúa con frases de ejemplo del propio proyecto, más fáciles de separar que los
+titulares reales. Falta validarlo con titulares etiquetados a mano.
+
 ## 6. Despliegue (Deployment)
 
 FastAPI + Next.js + PostgreSQL/PostGIS en Docker Compose, detrás de Caddy, en una instancia **AWS

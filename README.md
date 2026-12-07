@@ -7,8 +7,21 @@ de confianza** y un **panel para tomadores de decisiones**.
 * **Eje principal: inseguridad.** La problemática se sustenta con la serie oficial municipal del
   SESNSP (2015–2024 y 2026).
 * **Complemento: siniestralidad vial.** Choques y volcaduras en la carretera Amozoc–Oriental y en los
-  cruceros, alimentados con noticias y reportes. ATUS-INEGI es opcional: no tiene registros
-  georreferenciados de Nopalucan.
+  cruceros, alimentados con noticias y reportes.
+* **Entrenamiento con todo Puebla.** Los modelos aprenden con accidentes georreferenciados de
+  ATUS-INEGI y noticias de todo el estado, y el índice se calcula solo para Nopalucan.
+
+## Demo en producción (AWS EC2)
+
+| | URL |
+|---|---|
+| Mapa (PWA) | http://100.62.124.153/ |
+| Panel de decisiones | http://100.62.124.153/panel |
+| API (Swagger / OpenAPI) | http://100.62.124.153/docs |
+| Repositorio | https://github.com/Git-AnaPao/radar-urbano-nopalucan |
+
+La instancia corre en AWS Academy (Learner Lab): solo está encendida mientras la sesión del laboratorio
+está activa. La dirección es una IP elástica, así que no cambia entre sesiones.
 
 ![Arquitectura](docs/arquitectura.png)
 
